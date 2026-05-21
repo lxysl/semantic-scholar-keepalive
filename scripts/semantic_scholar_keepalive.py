@@ -11,7 +11,7 @@ API_URL = "https://api.semanticscholar.org/graph/v1/paper/search"
 
 
 def main() -> int:
-    api_key = os.environ.get("SEMANTIC_SCHOLAR_API_KEY")
+    api_key = os.environ.get("SEMANTIC_SCHOLAR_API_KEY", "").strip()
     if not api_key:
         print("SEMANTIC_SCHOLAR_API_KEY is not set.", file=sys.stderr)
         return 2
@@ -38,6 +38,15 @@ def main() -> int:
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
         print(f"Semantic Scholar API returned HTTP {exc.code}: {body}", file=sys.stderr)
+        if exc.code == 403:
+            print(
+                "Check that the GitHub secret contains a valid Semantic Scholar API key "
+                "with no extra quotes, label text, or expired/revoked value.",
+                file=sys.stderr,
+            )
+        return 1
+    except urllib.error.URLError as exc:
+        print(f"Could not reach Semantic Scholar API: {exc.reason}", file=sys.stderr)
         return 1
 
     papers = payload.get("data") or []
